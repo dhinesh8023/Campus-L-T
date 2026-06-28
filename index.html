@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Campus Lost & Found Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ══════════════════════════════════════════════
+   TOKENS
+══════════════════════════════════════════════ */
+:root {
+  --bg:       #0A0F1E;
+  --surface:  #111827;
+  --surface2: #1E293B;
+  --border:   #1E293B;
+  --border2:  #334155;
+  --text:     #F1F5F9;
+  --muted:    #64748B;
+  --muted2:   #94A3B8;
+  --amber:    #F59E0B;
+  --amber-d:  rgba(245,158,11,0.12);
+  --amber-d2: rgba(245,158,11,0.06);
+  --teal:     #14B8A6;
+  --teal-d:   rgba(20,184,166,0.12);
+  --violet:   #818CF8;
+  --violet-d: rgba(129,140,248,0.12);
+  --red:      #EF4444;
+  --red-d:    rgba(239,68,68,0.1);
+  --display:  'Space Grotesk', sans-serif;
+  --body:     'Inter', sans-serif;
+  --r:        14px;
+  --r-sm:     8px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--body); min-height: 100vh; overflow-x: hidden; }
+
+/* ══════════════════════════════════════════════
+   ANIMATED LOGIN BACKGROUND
+══════════════════════════════════════════════ */
+#loginScreen {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+}
+#loginScreen.hidden { display: none; }
+
+.bg-canvas {
+  position: absolute; inset: 0; overflow: hidden;
+}
+/* Floating orbs */
+.orb {
+  position: absolute; border-radius: 50%;
+  filter: blur(80px); opacity: 0.18; animation: drift linear infinite;
+  pointer-events: none;
+}
+.orb-1 { width: 500px; height: 500px; background: #F59E0B; top: -100px; left: -150px; animation-duration: 18s; }
+.orb-2 { width: 400px; height: 400px; background: #14B8A6; bottom: -80px; right: -100px; animation-duration: 22s; animation-direction: reverse; }
+.orb-3 { width: 300px; height: 300px; background: #818CF8; top: 40%; left: 60%; animation-duration: 15s; animation-delay: -5s; }
+@keyframes drift {
+  0%   { transform: translate(0,0) scale(1); }
+  33%  { transform: translate(40px,-30px) scale(1.08); }
+  66%  { transform: translate(-20px,50px) scale(0.94); }
+  100% { transform: translate(0,0) scale(1); }
+}
+/* Grid lines */
+.grid-bg {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+/* Floating particles */
+.particles { position: absolute; inset: 0; }
+.particle {
+  position: absolute; width: 3px; height: 3px; border-radius: 50%;
+  background: var(--amber); opacity: 0;
+  animation: rise linear infinite;
+}
+@keyframes rise {
+  0%   { transform: translateY(0) translateX(0); opacity: 0; }
+  10%  { opacity: 0.6; }
+  90%  { opacity: 0.3; }
+  100% { transform: translateY(-100vh) translateX(30px); opacity: 0; }
+}
+
+/* ══════════════════════════════════════════════
+   LOGIN CARD
+══════════════════════════════════════════════ */
+.login-wrap {
+  position: relative; z-index: 10;
+  width: 100%; max-width: 460px;
+  padding: 16px;
+}
+.login-brand {
+  text-align: center; margin-bottom: 32px;
+}
+.login-logo {
+  display: inline-flex; align-items: center; gap: 12px;
+  background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.25);
+  border-radius: 999px; padding: 10px 20px;
+  margin-bottom: 18px;
+}
+.login-logo-icon { font-size: 1.4rem; }
+.login-logo-text { font-family: var(--display); font-size: 1rem; font-weight: 700; color: var(--amber); }
+.login-headline {
+  font-family: var(--display); font-size: 2rem; font-weight: 800; line-height: 1.15;
+  background: linear-gradient(135deg, #F1F5F9 0%, #94A3B8 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.login-sub { color: var(--muted2); font-size: 0.875rem; margin-top: 8px; }
+
+/* Role selector */
+.role-selector {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px;
+}
+.role-btn {
+  padding: 18px 12px; border-radius: var(--r); border: 2px solid var(--border2);
+  background: rgba(255,255,255,0.02); cursor: pointer; text-align: center;
+  transition: all .25s; position: relative; overflow: hidden;
+}
+.role-btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: var(--amber-d2); opacity: 0; transition: opacity .25s;
+}
+.role-btn:hover::before { opacity: 1; }
+.role-btn.active { border-color: var(--amber); background: var(--amber-d); }
+.role-btn.admin-role.active { border-color: var(--violet); background: var(--violet-d); }
+.role-icon { font-size: 2rem; margin-bottom: 8px; display: block; }
+.role-label { font-family: var(--display); font-size: 0.9rem; font-weight: 700; color: var(--text); display: block; }
+.role-desc { font-size: 0.72rem; color: var(--muted2); margin-top: 3px; display: block; }
+
+/* Login form card */
+.login-card {
+  background: rgba(17,24,39,0.8); backdrop-filter: blur(16px);
+  border: 1px solid var(--border2); border-radius: var(--r);
+  padding: 28px;
+}
+.lc-title { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+.lc-sub { font-size: 0.8rem; color: var(--muted2); margin-bottom: 22px; }
+.lfield { margin-bottom: 16px; }
+.llabel { font-size: 0.75rem; font-weight: 600; color: var(--muted2); letter-spacing: .06em; text-transform: uppercase; display: block; margin-bottom: 7px; }
+.linput, .lselect {
+  width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border2);
+  border-radius: var(--r-sm); padding: 11px 14px; font-size: 0.875rem;
+  color: var(--text); outline: none; transition: border-color .2s, box-shadow .2s;
+  font-family: var(--body);
+}
+.linput:focus, .lselect:focus {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px rgba(245,158,11,0.12);
+}
+.linput::placeholder { color: var(--muted); }
+.lselect { appearance: none; cursor: pointer; }
+.lselect option { background: #111827; }
+.lrow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.login-btn {
+  width: 100%; padding: 13px; border-radius: var(--r-sm); border: none;
+  font-family: var(--display); font-size: 0.95rem; font-weight: 700;
+  cursor: pointer; transition: all .25s; margin-top: 4px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  position: relative; overflow: hidden;
+}
+.login-btn.student-btn {
+  background: var(--amber); color: #0A0F1E;
+}
+.login-btn.student-btn:hover { background: #FBBF24; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(245,158,11,0.35); }
+.login-btn.admin-btn {
+  background: var(--violet); color: #0A0F1E;
+}
+.login-btn.admin-btn:hover { background: #A5B4FC; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(129,140,248,0.35); }
+
+.login-err { color: var(--red); font-size: 0.8rem; margin-top: 8px; text-align: center; display: none; }
+
+/* ══════════════════════════════════════════════
+   APP SHELL  (shared student + admin)
+══════════════════════════════════════════════ */
+#appShell { display: none; }
+#appShell.visible { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 240px; flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
+}
+.main { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* Sidebar */
+.sb-logo { padding: 24px 20px 18px; border-bottom: 1px solid var(--border); }
+.sb-logo-row { display: flex; align-items: center; gap: 10px; }
+.sb-logo-icon { font-size: 1.3rem; }
+.sb-logo-name { font-family: var(--display); font-size: 1rem; font-weight: 700; }
+.sb-logo-name span { color: var(--amber); }
+.sb-role-badge {
+  display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+.badge-student { background: var(--amber-d); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+.badge-admin   { background: var(--violet-d); color: var(--violet); border: 1px solid rgba(129,140,248,0.25); }
+
+.nav { padding: 16px 10px; flex: 1; overflow-y: auto; }
+.nav-section { font-size: 0.68rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 0 12px; margin: 16px 0 6px; font-weight: 600; }
+.nav-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 9px 12px; border-radius: var(--r-sm);
+  font-size: 0.85rem; font-weight: 500; color: var(--muted2);
+  cursor: pointer; transition: all .2s; margin-bottom: 2px;
+  border: none; background: none; width: 100%; text-align: left; font-family: var(--body);
+}
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.nav-item.active { color: var(--amber); background: var(--amber-d); font-weight: 600; }
+.nav-item.active.admin-active { color: var(--violet); background: var(--violet-d); }
+.nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+.nav-tag { margin-left: auto; background: var(--red-d); color: var(--red); font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+
+.sb-footer { padding: 14px 18px; border-top: 1px solid var(--border); }
+.sb-user { display: flex; align-items: center; gap: 10px; }
+.sb-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 0.8rem; font-weight: 700; flex-shrink: 0; }
+.sb-avatar.s { background: var(--amber-d); border: 2px solid var(--amber); color: var(--amber); }
+.sb-avatar.a { background: var(--violet-d); border: 2px solid var(--violet); color: var(--violet); }
+.sb-uname { font-size: 0.82rem; font-weight: 600; }
+.sb-udept { font-size: 0.72rem; color: var(--muted2); }
+.sb-logout { margin-left: auto; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.78rem; padding: 4px 8px; border-radius: 6px; transition: all .2s; font-family: var(--body); }
+.sb-logout:hover { color: var(--red); background: var(--red-d); }
+
+/* Topbar */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 14px 28px; display: flex; align-items: center; gap: 14px;
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-title { font-family: var(--display); font-size: 1.05rem; font-weight: 700; flex: 1; }
+.search-wrap { position: relative; }
+.search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 15px; height: 15px; pointer-events: none; }
+.search-input {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 999px;
+  padding: 8px 14px 8px 35px; font-size: 0.82rem; color: var(--text);
+  width: 220px; outline: none; transition: border-color .2s; font-family: var(--body);
+}
+.search-input:focus { border-color: var(--amber); }
+.search-input::placeholder { color: var(--muted); }
+.btn {
+  padding: 8px 16px; border-radius: var(--r-sm); border: none; font-size: 0.82rem;
+  font-weight: 600; cursor: pointer; transition: all .2s; font-family: var(--body);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-amber { background: var(--amber); color: #0A0F1E; }
+.btn-amber:hover { background: #FBBF24; transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: var(--muted2); border: 1px solid var(--border2); }
+.btn-ghost:hover { color: var(--text); }
+.btn-violet { background: var(--violet); color: #0A0F1E; }
+.btn-violet:hover { background: #A5B4FC; }
+
+/* Pages */
+.page { display: none; padding: 28px; animation: fadeUp .3s ease; }
+.page.active { display: block; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 20px 22px;
+  transition: border-color .2s;
+}
+.stat-card:hover { border-color: var(--border2); }
+.stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.stat-num { font-family: var(--display); font-size: 2rem; font-weight: 800; margin: 6px 0 3px; }
+.stat-sub { font-size: 0.75rem; color: var(--muted2); }
+.c-amber { color: var(--amber); }
+.c-teal  { color: var(--teal); }
+.c-violet{ color: var(--violet); }
+.c-red   { color: var(--red); }
+
+/* Section head */
+.sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.sec-title { font-family: var(--display); font-size: 0.95rem; font-weight: 700; }
+
+/* Items grid */
+.items-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(270px,1fr)); gap: 16px; }
+.item-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+  overflow: hidden; transition: transform .2s, box-shadow .2s, border-color .2s; cursor: pointer;
+}
+.item-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,.5); border-color: var(--border2); }
+.item-img {
+  height: 150px; background: var(--surface2); display: flex; align-items: center;
+  justify-content: center; position: relative;
+}
+.item-emoji { font-size: 3rem; }
+.ibadge {
+  position: absolute; top: 10px; right: 10px; padding: 3px 10px; border-radius: 999px;
+  font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+}
+.ib-lost    { background: rgba(245,158,11,.15); color: var(--amber); border: 1px solid rgba(245,158,11,.3); }
+.ib-found   { background: rgba(20,184,166,.15);  color: var(--teal);  border: 1px solid rgba(20,184,166,.3); }
+.ib-claimed { background: rgba(129,140,248,.15); color: var(--violet);border: 1px solid rgba(129,140,248,.3); }
+.item-body { padding: 14px; }
+.item-name { font-family: var(--display); font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+.item-loc { font-size: 0.75rem; color: var(--muted2); display: flex; align-items: center; gap: 4px; }
+.item-loc svg { width: 11px; height: 11px; }
+.item-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.item-meta { font-size: 0.72rem; color: var(--muted); }
+.cbtn { padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; border: none; cursor: pointer; font-family: var(--body); transition: all .2s; }
+.cbtn-lost  { background: var(--amber-d); color: var(--amber); border: 1px solid rgba(245,158,11,.25); }
+.cbtn-lost:hover  { background: var(--amber); color: #0A0F1E; }
+.cbtn-found { background: var(--teal-d);  color: var(--teal);  border: 1px solid rgba(20,184,166,.25); }
+.cbtn-found:hover { background: var(--teal);  color: #0A0F1E; }
+
+/* Filter tabs */
+.filter-tabs { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+.tab {
+  padding: 7px 16px; border-radius: 999px; font-size: 0.8rem; font-weight: 500;
+  cursor: pointer; border: 1px solid var(--border2); background: transparent;
+  color: var(--muted2); transition: all .2s; font-family: var(--body);
+}
+.tab.t-active { background: var(--amber); color: #0A0F1E; border-color: var(--amber); font-weight: 700; }
+
+/* Form */
+.form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 30px; max-width: 660px; }
+.fc-title { font-family: var(--display); font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
+.fc-sub { color: var(--muted2); font-size: 0.82rem; margin-bottom: 26px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.field { margin-bottom: 18px; }
+.flabel { font-size: 0.72rem; font-weight: 600; color: var(--muted2); letter-spacing: .07em; text-transform: uppercase; display: block; margin-bottom: 7px; }
+.finput, .ftextarea, .fselect {
+  width: 100%; background: var(--bg); border: 1px solid var(--border2);
+  border-radius: var(--r-sm); padding: 10px 13px; font-size: 0.875rem;
+  color: var(--text); outline: none; transition: border-color .2s; font-family: var(--body);
+}
+.finput:focus, .ftextarea:focus, .fselect:focus { border-color: var(--amber); }
+.finput::placeholder, .ftextarea::placeholder { color: var(--muted); }
+.ftextarea { resize: vertical; min-height: 90px; }
+.fselect { appearance: none; cursor: pointer; }
+.fselect option { background: var(--surface); }
+.type-toggle { display: flex; gap: 10px; }
+.tbtn {
+  flex: 1; padding: 11px; border-radius: var(--r-sm); border: 2px solid var(--border2);
+  background: transparent; cursor: pointer; font-family: var(--display); font-size: 0.85rem;
+  font-weight: 700; color: var(--muted2); transition: all .2s;
+}
+.tbtn.tbl { border-color: var(--amber); color: var(--amber); background: var(--amber-d); }
+.tbtn.tbf { border-color: var(--teal);  color: var(--teal);  background: var(--teal-d); }
+.upload-zone {
+  border: 2px dashed var(--border2); border-radius: var(--r-sm); padding: 32px;
+  text-align: center; cursor: pointer; transition: border-color .2s;
+}
+.upload-zone:hover { border-color: var(--amber); }
+.upload-zone svg { width: 28px; height: 28px; color: var(--muted); margin: 0 auto 8px; display: block; }
+.upload-zone p { font-size: 0.82rem; color: var(--muted2); }
+.upload-zone span { color: var(--amber); font-weight: 600; }
+
+/* Tables */
+.table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.thead { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.thead-t { font-family: var(--display); font-size: 0.92rem; font-weight: 700; }
+.ctable { width: 100%; border-collapse: collapse; }
+.ctable th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 11px 18px; text-align: left; border-bottom: 1px solid var(--border); font-weight: 600; }
+.ctable td { padding: 13px 18px; border-bottom: 1px solid rgba(30,41,59,.6); font-size: 0.85rem; vertical-align: middle; }
+.ctable tr:last-child td { border-bottom: none; }
+.ctable tr:hover td { background: rgba(255,255,255,.02); }
+.act-row { display: flex; gap: 8px; }
+.abtn { padding: 5px 11px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; cursor: pointer; font-family: var(--body); transition: all .2s; border: none; }
+.abtn-app  { background: var(--teal-d);  color: var(--teal);  border: 1px solid rgba(20,184,166,.25); }
+.abtn-app:hover  { background: var(--teal);  color: #0A0F1E; }
+.abtn-rej  { background: var(--red-d);   color: var(--red);   border: 1px solid rgba(239,68,68,.2); }
+.abtn-rej:hover  { background: var(--red);   color: #fff; }
+.abtn-rm   { background: var(--red-d);   color: var(--red);   border: 1px solid rgba(239,68,68,.2); font-size: 0.72rem; }
+.abtn-rm:hover   { background: var(--red);   color: #fff; }
+
+/* Admin grid */
+.admin-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
+.user-row { display: flex; align-items: center; gap: 12px; padding: 13px 20px; border-bottom: 1px solid rgba(30,41,59,.6); }
+.user-row:last-child { border-bottom: none; }
+.mini-av { width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: var(--teal); font-family: var(--display); flex-shrink: 0; }
+.user-name { font-size: 0.85rem; font-weight: 600; }
+.user-dept { font-size: 0.72rem; color: var(--muted2); }
+.user-posts { margin-left: auto; font-size: 0.75rem; color: var(--muted); margin-right: 12px; }
+
+/* Profile */
+.profile-grid { display: grid; grid-template-columns: 300px 1fr; gap: 22px; }
+.profile-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 30px; text-align: center; }
+.p-avatar { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 1.8rem; font-weight: 800; color: var(--amber); background: var(--amber-d); border: 3px solid var(--amber); margin: 0 auto 14px; }
+.p-name { font-family: var(--display); font-size: 1.1rem; font-weight: 700; }
+.p-dept { color: var(--muted2); font-size: 0.82rem; margin-top: 4px; }
+.p-reg { font-size: 0.75rem; color: var(--muted); margin-top: 2px; letter-spacing: .05em; }
+.p-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+.ps { background: var(--bg); border-radius: var(--r-sm); padding: 13px; }
+.ps-num { font-family: var(--display); font-size: 1.4rem; font-weight: 800; }
+.ps-lbl { font-size: 0.72rem; color: var(--muted2); margin-top: 2px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--r-sm); padding: 12px 18px;
+  font-size: 0.85rem; font-weight: 500; box-shadow: 0 10px 28px rgba(0,0,0,.5);
+  display: flex; align-items: center; gap: 10px;
+  transform: translateY(70px); opacity: 0; transition: all .3s;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.tdot { width: 7px; height: 7px; border-radius: 50%; }
+
+/* Empty state */
+.empty { text-align: center; padding: 52px 20px; color: var(--muted); grid-column: 1/-1; }
+.empty svg { width: 48px; height: 48px; margin: 0 auto 14px; display: block; opacity: .3; }
+.empty p { font-size: 0.88rem; }
+
+/* Responsive */
+@media (max-width:900px) {
+  .sidebar { transform: translateX(-100%); }
+  .main { margin-left: 0; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .admin-grid, .profile-grid { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+}
+@media (max-width:600px) {
+  .page { padding: 16px; }
+  .items-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .login-headline { font-size: 1.6rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ TOAST ══ -->
+<div class="toast" id="toast">
+  <div class="tdot" id="tdot"></div>
+  <span id="tmsg"></span>
+</div>
+
+<!-- ══════════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════════ -->
+<div id="loginScreen">
+  <!-- Animated BG -->
+  <div class="bg-canvas">
+    <div class="grid-bg"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="particles" id="particles"></div>
+  </div>
+
+  <div class="login-wrap">
+    <!-- Brand -->
+    <div class="login-brand">
+      <div class="login-logo">
+        <span class="login-logo-icon">🔍</span>
+        <span class="login-logo-text">Campus L&F Portal</span>
+      </div>
+      <div class="login-headline">Find what's lost.<br/>Return what's found.</div>
+      <div class="login-sub">Select your role to continue</div>
+    </div>
+
+    <!-- Role selector -->
+    <div class="role-selector">
+      <div class="role-btn active" id="roleStudent" onclick="selectRole('student')">
+        <span class="role-icon">🎓</span>
+        <span class="role-label">Student</span>
+        <span class="role-desc">Report & browse items</span>
+      </div>
+      <div class="role-btn admin-role" id="roleAdmin" onclick="selectRole('admin')">
+        <span class="role-icon">🛡️</span>
+        <span class="role-label">Admin</span>
+        <span class="role-desc">Manage portal & claims</span>
+      </div>
+    </div>
+
+    <!-- Student Login Form -->
+    <div class="login-card" id="studentForm">
+      <div class="lc-title">Student Sign In</div>
+      <div class="lc-sub">Use your campus credentials to access the portal</div>
+      <div class="lrow">
+        <div class="lfield">
+          <label class="llabel">Full Name</label>
+          <input class="linput" id="s_name" placeholder="e.g. Dhinesh"/>
+        </div>
+        <div class="lfield">
+          <label class="llabel">Register No.</label>
+          <input class="linput" id="s_reg" placeholder="e.g. 720724110026"/>
+        </div>
+      </div>
+      <div class="lfield">
+        <label class="llabel">Department</label>
+        <select class="lselect" id="s_dept">
+          <option value="">Select Department</option>
+          <option>Computer Science</option>
+          <option>Electronics & Communication</option>
+          <option>Mechanical Engineering</option>
+          <option>Civil Engineering</option>
+          <option>Information Technology</option>
+          <option>MBA</option>
+          <option>MCA</option>
+          <option>Food Tech</option>
+          <option>Mechatronics</option>
+          <option>Automobile</option>
+        </select>
+      </div>
+      <div class="lfield">
+        <label class="llabel">Password</label>
+        <input class="linput" id="s_pass" type="password" placeholder="Your campus password"/>
+      </div>
+      <button class="login-btn student-btn" onclick="loginStudent()">
+        <span>Sign In as Student</span>
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <div class="login-err" id="s_err">Please fill in all fields to continue.</div>
+    </div>
+
+    <!-- Admin Login Form -->
+    <div class="login-card" id="adminForm" style="display:none">
+      <div class="lc-title">Admin Sign In</div>
+      <div class="lc-sub" style="color:var(--violet)">Restricted access — authorised personnel only</div>
+      <div class="lfield">
+        <label class="llabel">Admin ID</label>
+        <input class="linput" id="a_id" placeholder="admin" style="border-color:rgba(129,140,248,.3)"/>
+      </div>
+      <div class="lfield">
+        <label class="llabel">Password</label>
+        <input class="linput" id="a_pass" type="password" placeholder="admin123" style="border-color:rgba(129,140,248,.3)"/>
+      </div>
+      <button class="login-btn admin-btn" onclick="loginAdmin()">
+        <span>Sign In as Admin</span>
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <div class="login-err" id="a_err">Invalid admin credentials. Try: admin / admin123</div>
+      <div style="text-align:center;margin-top:12px;font-size:0.75rem;color:var(--muted)">
+        Demo: ID <strong style="color:var(--violet)">admin</strong> · Password <strong style="color:var(--violet)">admin123</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════════ -->
+<div id="appShell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-row">
+        <span class="sb-logo-icon">🔍</span>
+        <span class="sb-logo-name">Campus <span>L&F</span></span>
+      </div>
+      <div id="roleBadge" class="sb-role-badge badge-student">Student</div>
+    </div>
+    <nav class="nav" id="sideNav"></nav>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar" id="sbAvatar">DK</div>
+        <div>
+          <div class="sb-uname" id="sbName">—</div>
+          <div class="sb-udept" id="sbDept">—</div>
+        </div>
+        <button class="sb-logout" onclick="logout()">← Out</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="search-wrap">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="search-input" placeholder="Search items…" id="searchQ" oninput="liveSearch()"/>
+      </div>
+      <button class="btn btn-amber" id="topPostBtn" onclick="goPage('post',null)" style="display:none">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Post Item
+      </button>
+    </header>
+
+    <!-- ── STUDENT PAGES ── -->
+    <!-- Dashboard -->
+    <div class="page" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Lost Items</div><div class="stat-num c-amber">24</div><div class="stat-sub">+3 this week</div></div>
+        <div class="stat-card"><div class="stat-label">Found Items</div><div class="stat-num c-teal">18</div><div class="stat-sub">+5 this week</div></div>
+        <div class="stat-card"><div class="stat-label">Reunited</div><div class="stat-num c-violet">41</div><div class="stat-sub">All time</div></div>
+        <div class="stat-card"><div class="stat-label">My Posts</div><div class="stat-num" style="color:var(--text)">2</div><div class="stat-sub">Active</div></div>
+      </div>
+      <div class="sec-head">
+        <div class="sec-title">Recent Activity</div>
+        <button class="btn btn-ghost" onclick="goPage('browse',null)" style="font-size:0.78rem;padding:6px 12px;">View all →</button>
+      </div>
+      <div class="items-grid" id="dashGrid"></div>
+    </div>
+
+    <!-- Browse -->
+    <div class="page" id="page-browse">
+      <div class="filter-tabs">
+        <button class="tab t-active" onclick="setFilter('all',this)">All Items</button>
+        <button class="tab" onclick="setFilter('lost',this)">🔍 Lost</button>
+        <button class="tab" onclick="setFilter('found',this)">✅ Found</button>
+        <button class="tab" onclick="setFilter('claimed',this)">📦 Claimed</button>
+      </div>
+      <div class="items-grid" id="browseGrid"></div>
+    </div>
+
+    <!-- Post -->
+    <div class="page" id="page-post">
+      <div class="form-card">
+        <div class="fc-title">Report an Item</div>
+        <div class="fc-sub">Help reunite items with their owners by sharing details below.</div>
+        <div class="field">
+          <span class="flabel">What happened?</span>
+          <div class="type-toggle">
+            <button class="tbtn tbl" id="tbLost" onclick="setItemType('lost')">🔍 I Lost This</button>
+            <button class="tbtn" id="tbFound" onclick="setItemType('found')">✅ I Found This</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label class="flabel">Item Name</label><input class="finput" id="f_name" placeholder="e.g. Blue Water Bottle"/></div>
+          <div class="field"><label class="flabel">Category</label>
+            <select class="fselect" id="f_cat">
+              <option>Electronics</option><option>Stationery</option><option>Clothing</option>
+              <option>ID / Card</option><option>Keys</option><option>Bag / Wallet</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label class="flabel">Description</label><textarea class="ftextarea" id="f_desc" placeholder="Color, brand, any marks that help identify it…"></textarea></div>
+        <div class="field"><label class="flabel">Location</label><input class="finput" id="f_loc" placeholder="e.g. Library 2nd Floor, Block-A Corridor"/></div>
+        <div class="field">
+          <span class="flabel">Item Photo</span>
+          <div class="upload-zone" onclick="toast('Photo upload ready in full version','amber')">
+            <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+            <p><span>Click to upload</span> or drag & drop · PNG, JPG up to 5 MB</p>
+          </div>
+        </div>
+        <button class="btn btn-amber" style="width:100%;justify-content:center;padding:12px;" onclick="submitPost()">Submit Report</button>
+      </div>
+    </div>
+
+    <!-- My Profile -->
+    <div class="page" id="page-profile">
+      <div class="profile-grid">
+        <div>
+          <div class="profile-card">
+            <div class="p-avatar" id="pAvatar">DK</div>
+            <div class="p-name" id="pName">Dhinesh Kumar</div>
+            <div class="p-dept" id="pDept">Computer Science</div>
+            <div class="p-reg" id="pReg">Reg No: 21CS042</div>
+            <div class="p-stats">
+              <div class="ps"><div class="ps-num c-amber">2</div><div class="ps-lbl">Posted</div></div>
+              <div class="ps"><div class="ps-num c-teal">1</div><div class="ps-lbl">Claimed</div></div>
+            </div>
+            <button class="btn btn-ghost" style="width:100%;justify-content:center;" onclick="toast('Edit profile — coming soon','amber')">Edit Profile</button>
+          </div>
+        </div>
+        <div>
+          <div class="table-card">
+            <div class="thead"><div class="thead-t">My Posts</div></div>
+            <table class="ctable"><thead><tr><th>Item</th><th>Type</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody id="myPostsBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN PAGES ── -->
+    <!-- Admin Dashboard -->
+    <div class="page" id="page-admin-dash">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total Posts</div><div class="stat-num c-amber">42</div><div class="stat-sub">This month</div></div>
+        <div class="stat-card"><div class="stat-label">Active Users</div><div class="stat-num c-teal">127</div><div class="stat-sub">Registered</div></div>
+        <div class="stat-card"><div class="stat-label">Pending Claims</div><div class="stat-num c-red">3</div><div class="stat-sub">Needs action</div></div>
+        <div class="stat-card"><div class="stat-label">Reunited Items</div><div class="stat-num c-violet">41</div><div class="stat-sub">All time</div></div>
+      </div>
+      <div class="sec-head">
+        <div class="sec-title">Latest Items — All Posts</div>
+      </div>
+      <div class="items-grid" id="adminDashGrid"></div>
+    </div>
+
+    <!-- Claim Requests (Admin only) -->
+    <div class="page" id="page-claims">
+      <div class="table-card">
+        <div class="thead">
+          <div class="thead-t">Claim Requests</div>
+          <span style="font-size:0.78rem;color:var(--muted)">3 pending review</span>
+        </div>
+        <table class="ctable">
+          <thead><tr><th>Item</th><th>Claimed By</th><th>Reg. No.</th><th>Dept</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="claimsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div class="page" id="page-admin-panel">
+      <div class="admin-grid">
+        <div class="table-card">
+          <div class="thead">
+            <div class="thead-t">All Posts</div>
+            <button class="btn btn-ghost" style="font-size:0.75rem;padding:5px 12px;" onclick="toast('CSV export ready','teal')">Export CSV</button>
+          </div>
+          <table class="ctable">
+            <thead><tr><th>Item</th><th>Type</th><th>Posted By</th><th>Dept</th><th>Date</th><th>Action</th></tr></thead>
+            <tbody id="adminPostsBody"></tbody>
+          </table>
+        </div>
+        <div class="table-card">
+          <div class="thead"><div class="thead-t">Registered Students</div></div>
+          <div id="usersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════ DATA ══════════════════ */
+const ITEMS = [
+  { id:1,  name:'Apple AirPods Pro',    cat:'Electronics',  desc:'White case, left earbud scratched', loc:'Library 2nd Floor',   type:'lost',    date:'Jun 26', by:'Arun M',   dept:'Electronics',  emoji:'🎧' },
+  { id:2,  name:'Student ID Card',      cat:'ID / Card',    desc:'Name: Priya S, Roll 21CS042',       loc:'Main Canteen',        type:'found',   date:'Jun 25', by:'Vikram R', dept:'Mechanical',   emoji:'🪪' },
+  { id:3,  name:'Black Backpack',       cat:'Bag / Wallet', desc:'Wildcraft bag with blue zipper',    loc:'Block-B Ground Floor',type:'lost',    date:'Jun 25', by:'Sneha K',  dept:'Civil',        emoji:'🎒' },
+  { id:4,  name:'Scientific Calculator',cat:'Stationery',   desc:'Casio fx-991EX, sticker on back',   loc:'Exam Hall A',         type:'found',   date:'Jun 24', by:'Me',       dept:'CS',           emoji:'🧮' },
+  { id:5,  name:'Water Bottle',         cat:'Other',        desc:'Blue Milton, name on bottom',        loc:'Seminar Hall',        type:'lost',    date:'Jun 23', by:'Rahul T',  dept:'MBA',          emoji:'🍶' },
+  { id:6,  name:'Umbrella',             cat:'Other',        desc:'Black with red handle',              loc:'Security Cabin',      type:'found',   date:'Jun 22', by:'Meena P',  dept:'ECE',          emoji:'☂️' },
+  { id:7,  name:'Laptop Charger',       cat:'Electronics',  desc:'Dell 65W, frayed at tip',           loc:'Computer Lab 3',      type:'lost',    date:'Jun 22', by:'Kiran B',  dept:'IT',           emoji:'🔌' },
+  { id:8,  name:'Set of Keys',          cat:'Keys',         desc:'3 keys, red keychain with charm',   loc:'Parking Lot',         type:'found',   date:'Jun 21', by:'Ananya S', dept:'Mech',         emoji:'🔑' },
+  { id:9,  name:'Spectacles',           cat:'Other',        desc:'Black frame, anti-glare lens',      loc:'Hostel Block-C',      type:'claimed', date:'Jun 20', by:'Dev R',    dept:'CS',           emoji:'👓' },
+];
+
+const CLAIMS = [
+  { item:'Apple AirPods Pro',   claimedBy:'Preethi J', reg:'20EC081', dept:'Electronics', date:'Jun 27', status:'pending' },
+  { item:'Black Backpack',      claimedBy:'Ramesh V',  reg:'21ME033', dept:'Mechanical',  date:'Jun 26', status:'pending' },
+  { item:'Set of Keys',         claimedBy:'Anitha K',  reg:'22MBA09', dept:'MBA',          date:'Jun 25', status:'pending' },
+  { item:'Spectacles',          claimedBy:'Dev R',     reg:'21CS018', dept:'CS',           date:'Jun 19', status:'approved' },
+  { item:'Student ID Card',     claimedBy:'Priya S',   reg:'21CS042', dept:'CS',           date:'Jun 25', status:'approved' },
+];
+
+const USERS = [
+  { name:'Arun M',    dept:'Electronics', reg:'20EC081', posts:3, init:'AM' },
+  { name:'Priya S',   dept:'CS',          reg:'21CS042', posts:1, init:'PS' },
+  { name:'Vikram R',  dept:'Mechanical',  reg:'21ME033', posts:4, init:'VR' },
+  { name:'Sneha K',   dept:'Civil',       reg:'21CV019', posts:2, init:'SK' },
+  { name:'Rahul T',   dept:'MBA',         reg:'22MBA09', posts:1, init:'RT' },
+  { name:'Meena P',   dept:'ECE',         reg:'20EC045', posts:3, init:'MP' },
+];
+
+/* ══════════════════ STATE ══════════════════ */
+let currentUser = null;  // { role, name, dept, reg }
+let currentRole = 'student';
+let selectedRole = 'student';
+let activeFilter = 'all';
+let activeItemType = 'lost';
+let activePage = '';
+
+/* ══════════════════ PARTICLES ══════════════════ */
+(function buildParticles() {
+  const c = document.getElementById('particles');
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `
+      left:${Math.random()*100}%;
+      bottom:${Math.random()*20}%;
+      animation-duration:${6+Math.random()*10}s;
+      animation-delay:${-Math.random()*12}s;
+      background:${['#F59E0B','#14B8A6','#818CF8'][Math.floor(Math.random()*3)]};
+      width:${2+Math.random()*3}px;
+      height:${2+Math.random()*3}px;
+    `;
+    c.appendChild(p);
+  }
+})();
+
+/* ══════════════════ ROLE TOGGLE ══════════════════ */
+function selectRole(r) {
+  selectedRole = r;
+  document.getElementById('roleStudent').classList.toggle('active', r==='student');
+  document.getElementById('roleAdmin').classList.toggle('active', r==='admin');
+  document.getElementById('studentForm').style.display = r==='student'?'block':'none';
+  document.getElementById('adminForm').style.display   = r==='admin'?'block':'none';
+  document.getElementById('s_err').style.display = 'none';
+  document.getElementById('a_err').style.display = 'none';
+}
+
+/* ══════════════════ LOGIN ══════════════════ */
+function loginStudent() {
+  const name = document.getElementById('s_name').value.trim();
+  const reg  = document.getElementById('s_reg').value.trim();
+  const dept = document.getElementById('s_dept').value;
+  const pass = document.getElementById('s_pass').value;
+  if (!name || !reg || !dept || !pass) {
+    document.getElementById('s_err').style.display = 'block'; return;
+  }
+  currentUser = { role:'student', name, dept, reg };
+  currentRole = 'student';
+  launchApp();
+}
+
+function loginAdmin() {
+  const id   = document.getElementById('a_id').value.trim();
+  const pass = document.getElementById('a_pass').value;
+  if (id !== 'admin' || pass !== 'admin123') {
+    document.getElementById('a_err').style.display = 'block'; return;
+  }
+  currentUser = { role:'admin', name:'Admin', dept:'Administration', reg:'ADMIN-01' };
+  currentRole = 'admin';
+  launchApp();
+}
+
+/* ══════════════════ LAUNCH APP ══════════════════ */
+function launchApp() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  const shell = document.getElementById('appShell');
+  shell.classList.add('visible');
+
+  // Role badge
+  const badge = document.getElementById('roleBadge');
+  badge.className = 'sb-role-badge ' + (currentRole==='admin'?'badge-admin':'badge-student');
+  badge.textContent = currentRole==='admin'?'Admin':'Student';
+
+  // Sidebar avatar
+  const initials = currentUser.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('sbAvatar').textContent = initials;
+  document.getElementById('sbAvatar').className = 'sb-avatar ' + (currentRole==='admin'?'a':'s');
+  document.getElementById('sbName').textContent = currentUser.name;
+  document.getElementById('sbDept').textContent = currentUser.dept;
+
+  // Profile page
+  document.getElementById('pAvatar').textContent = initials;
+  document.getElementById('pName').textContent   = currentUser.name;
+  document.getElementById('pDept').textContent   = currentUser.dept;
+  document.getElementById('pReg').textContent    = 'Reg No: ' + currentUser.reg;
+
+  // Post button
+  document.getElementById('topPostBtn').style.display = currentRole==='student'?'flex':'none';
+
+  buildNav();
+
+  if (currentRole === 'student') {
+    goPage('dashboard', document.querySelector('.nav-item'));
+    renderDashGrid();
+    renderMyPosts();
+  } else {
+    goPage('admin-dash', document.querySelector('.nav-item'));
+    renderAdminDash();
+    renderClaims();
+    renderAdminPanel();
+  }
+
+  toast(`Welcome, ${currentUser.name}! 👋`, currentRole==='admin'?'violet':'amber');
+}
+
+/* ══════════════════ NAV ══════════════════ */
+const studentNav = [
+  { page:'dashboard', icon:gridSVG(),   label:'Dashboard' },
+  { page:'browse',    icon:searchSVG(), label:'Browse Items' },
+  { page:'post',      icon:plusSVG(),   label:'Post Item' },
+  { page:'profile',   icon:userSVG(),   label:'My Profile' },
+];
+const adminNav = [
+  { page:'admin-dash',   icon:gridSVG(),   label:'Dashboard' },
+  { page:'claims',       icon:checkSVG(),  label:'Claim Requests', tag:'3' },
+  { page:'admin-panel',  icon:shieldSVG(), label:'Admin Panel' },
+];
+
+function buildNav() {
+  const nav = document.getElementById('sideNav');
+  const list = currentRole==='student' ? studentNav : adminNav;
+  nav.innerHTML = list.map((n,i) => `
+    <button class="nav-item" onclick="goPage('${n.page}',this)" id="navBtn-${n.page}">
+      ${n.icon} ${n.label}
+      ${n.tag ? `<span class="nav-tag">${n.tag}</span>` : ''}
+    </button>`).join('');
+}
+
+function goPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const b = document.getElementById('navBtn-'+id);
+    if (b) b.classList.add('active');
+  }
+  const titles = {
+    'dashboard':'Dashboard','browse':'Browse Items','post':'Report an Item',
+    'profile':'My Profile','admin-dash':'Admin Dashboard',
+    'claims':'Claim Requests','admin-panel':'Admin Panel'
+  };
+  document.getElementById('topbarTitle').textContent = titles[id]||'';
+  activePage = id;
+  if (id==='browse') renderBrowseGrid();
+}
+
+/* ══════════════════ RENDER HELPERS ══════════════════ */
+function card(item) {
+  return `<div class="item-card">
+    <div class="item-img">
+      <span class="item-emoji">${item.emoji}</span>
+      <span class="ibadge ib-${item.type}">${item.type}</span>
+    </div>
+    <div class="item-body">
+      <div class="item-name">${item.name}</div>
+      <div class="item-loc">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.25-7 13-7 13S5 14.25 5 9a7 7 0 0 1 7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+        ${item.loc}
+      </div>
+    </div>
+    <div class="item-foot">
+      <span class="item-meta">${item.date} · ${item.by}</span>
+      ${item.type !== 'claimed'
+        ? `<button class="cbtn cbtn-${item.type}" onclick="claimItem('${item.name}')">
+            ${item.type==='lost'?'I Found It':'Claim'}
+           </button>`
+        : `<span style="font-size:0.72rem;color:var(--teal)">✓ Reunited</span>`}
+    </div>
+  </div>`;
+}
+
+function renderDashGrid() {
+  document.getElementById('dashGrid').innerHTML = ITEMS.slice(0,6).map(card).join('');
+}
+function renderAdminDash() {
+  document.getElementById('adminDashGrid').innerHTML = ITEMS.map(card).join('');
+}
+
+function renderBrowseGrid() {
+  const q = document.getElementById('searchQ').value.toLowerCase();
+  let list = ITEMS;
+  if (activeFilter !== 'all') list = list.filter(i=>i.type===activeFilter);
+  if (q) list = list.filter(i=>i.name.toLowerCase().includes(q)||i.loc.toLowerCase().includes(q)||i.desc.toLowerCase().includes(q));
+  const el = document.getElementById('browseGrid');
+  el.innerHTML = list.length ? list.map(card).join('') :
+    `<div class="empty" style="grid-column:1/-1">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <p>No items match. Try a different search or filter.</p>
+    </div>`;
+}
+
+function renderClaims() {
+  document.getElementById('claimsBody').innerHTML = CLAIMS.map((c,i)=>`
+    <tr>
+      <td><strong>${c.item}</strong></td>
+      <td>${c.claimedBy}</td>
+      <td style="color:var(--muted2)">${c.reg}</td>
+      <td style="color:var(--muted2)">${c.dept}</td>
+      <td style="color:var(--muted)">${c.date}</td>
+      <td><span class="ibadge ${c.status==='pending'?'ib-lost':'ib-found'}" style="position:static">${c.status}</span></td>
+      <td>
+        ${c.status==='pending'
+          ?`<div class="act-row">
+              <button class="abtn abtn-app" onclick="handleClaim(${i},'approved')">Approve</button>
+              <button class="abtn abtn-rej" onclick="handleClaim(${i},'rejected')">Reject</button>
+            </div>`
+          :`<span style="font-size:0.75rem;color:var(--muted)">Resolved</span>`}
+      </td>
+    </tr>`).join('');
+}
+
+function renderAdminPanel() {
+  document.getElementById('adminPostsBody').innerHTML = ITEMS.map(it=>`
+    <tr>
+      <td><strong>${it.emoji} ${it.name}</strong></td>
+      <td><span class="ibadge ib-${it.type}" style="position:static">${it.type}</span></td>
+      <td>${it.by}</td>
+      <td style="color:var(--muted2)">${it.dept}</td>
+      <td style="color:var(--muted)">${it.date}</td>
+      <td><button class="abtn abtn-rm" onclick="toast('Post removed','amber')">Remove</button></td>
+    </tr>`).join('');
+  document.getElementById('usersList').innerHTML = USERS.map(u=>`
+    <div class="user-row">
+      <div class="mini-av">${u.init}</div>
+      <div>
+        <div class="user-name">${u.name}</div>
+        <div class="user-dept">${u.dept} · ${u.reg}</div>
+      </div>
+      <div class="user-posts">${u.posts} posts</div>
+      <button class="abtn abtn-rm" onclick="toast('User removed','amber')">Remove</button>
+    </div>`).join('');
+}
+
+function renderMyPosts() {
+  const mine = ITEMS.filter(i=>i.by==='Me');
+  document.getElementById('myPostsBody').innerHTML = mine.length
+    ? mine.map(i=>`<tr>
+        <td><strong>${i.emoji} ${i.name}</strong></td>
+        <td><span class="ibadge ib-${i.type}" style="position:static">${i.type}</span></td>
+        <td><span class="ibadge ib-${i.type}" style="position:static">${i.type}</span></td>
+        <td style="color:var(--muted)">${i.date}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="4" style="text-align:center;padding:30px;color:var(--muted)">No posts yet — <a style="color:var(--amber);cursor:pointer" onclick="goPage('post',null)">post your first item</a></td></tr>`;
+}
+
+/* ══════════════════ INTERACTIONS ══════════════════ */
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('t-active'));
+  btn.classList.add('t-active');
+  renderBrowseGrid();
+}
+
+function liveSearch() {
+  if (activePage === 'browse') renderBrowseGrid();
+}
+
+function setItemType(t) {
+  activeItemType = t;
+  document.getElementById('tbLost').className  = 'tbtn ' + (t==='lost' ?'tbl':'');
+  document.getElementById('tbFound').className = 'tbtn ' + (t==='found'?'tbf':'');
+}
+
+function claimItem(name) {
+  toast(`Claim request sent for "${name}"`, 'teal');
+}
+
+function handleClaim(i, action) {
+  CLAIMS[i].status = action;
+  renderClaims();
+  const pendingCount = CLAIMS.filter(c=>c.status==='pending').length;
+  // Update tag
+  const navClaims = document.getElementById('navBtn-claims');
+  if (navClaims) {
+    const tag = navClaims.querySelector('.nav-tag');
+    if (tag) tag.textContent = pendingCount || '';
+    if (!pendingCount && tag) tag.style.display = 'none';
+  }
+  toast(action==='approved'?'Claim approved — owner notified!':'Claim rejected.', action==='approved'?'teal':'amber');
+}
+
+function submitPost() {
+  const name = document.getElementById('f_name').value.trim();
+  const loc  = document.getElementById('f_loc').value.trim();
+  if (!name || !loc) { toast('Please fill in item name and location', 'amber'); return; }
+  const catMap = {'Electronics':'📱','Stationery':'✏️','Clothing':'👕','ID / Card':'🪪','Keys':'🔑','Bag / Wallet':'🎒','Other':'📦'};
+  const cat = document.getElementById('f_cat').value;
+  ITEMS.unshift({ id: Date.now(), name, cat, desc: document.getElementById('f_desc').value, loc, type: activeItemType, date:'Today', by:'Me', dept: currentUser.dept, emoji: catMap[cat]||'📦' });
+  document.getElementById('f_name').value = '';
+  document.getElementById('f_desc').value = '';
+  document.getElementById('f_loc').value  = '';
+  toast(`"${name}" posted as ${activeItemType}!`, 'teal');
+  setTimeout(() => goPage('browse', document.getElementById('navBtn-browse')), 600);
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('appShell').classList.remove('visible');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('s_name').value=''; document.getElementById('s_reg').value='';
+  document.getElementById('s_pass').value=''; document.getElementById('s_dept').value='';
+  document.getElementById('a_id').value='';   document.getElementById('a_pass').value='';
+  selectRole('student');
+  toast('Signed out successfully', 'amber');
+}
+
+/* ══════════════════ TOAST ══════════════════ */
+function toast(msg, type='teal') {
+  const colors = { teal:'#14B8A6', amber:'#F59E0B', violet:'#818CF8', red:'#EF4444' };
+  document.getElementById('tmsg').textContent = msg;
+  document.getElementById('tdot').style.background = colors[type]||colors.teal;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+/* ══════════════════ SVG ICONS ══════════════════ */
+function gridSVG()   { return `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`; }
+function searchSVG() { return `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>`; }
+function plusSVG()   { return `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>`; }
+function userSVG()   { return `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`; }
+function checkSVG()  { return `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`; }
+function shieldSVG() { return `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`; }
+</script>
+</body>
+</html>
