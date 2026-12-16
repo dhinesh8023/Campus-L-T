@@ -1,35 +1,49 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-  --color-navy-900: #0F172A;
-  --color-navy-800: #1E293B;
-  --color-navy-700: #1E3A8A;
+:root,
+[data-theme="dark"] {
+  --bg-main: #101114;
+  --bg-secondary: #15171C;
+  --bg-card: #1B1D22;
+  --bg-elevated: #24262D;
+  --accent-primary: #FF713D;
+  --accent-secondary: #FF915F;
+  --text-main: #F5F5F5;
+  --text-secondary: #A1A1AA;
+  --border-color: #30323A;
+  --status-success: #22C55E;
+  --status-warning: #F59E0B;
+  --status-error: #EF4444;
+}
+
+[data-theme="light"] {
+  --bg-main: #F8F7F4;
+  --bg-secondary: #F0EFEB;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #F5F4F0;
+  --accent-primary: #E85D2A;
+  --accent-secondary: #FF8757;
+  --text-main: #202124;
+  --text-secondary: #737373;
+  --border-color: #E5E5E5;
+  --status-success: #16A34A;
+  --status-warning: #D97706;
+  --status-error: #DC2626;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: var(--font-sans);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
   }
-}
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.25s ease-out forwards;
 }

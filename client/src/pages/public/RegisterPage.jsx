@@ -57,24 +57,24 @@ export function RegisterPage() {
 
   const field = (key, label, type = 'text', placeholder = '') => (
     <div>
-      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">{label}</label>
+      <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">{label}</label>
       <input
         type={type}
         value={form[key]}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
         placeholder={placeholder}
-        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-secondary)] text-[var(--text-main)] placeholder:text-[var(--text-secondary)] border border-[var(--border-color)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30 focus:border-[var(--accent-primary)]"
       />
-      {errors[key] && <p className="text-xs text-red-600 mt-1">{errors[key]}</p>}
+      {errors[key] && <p className="text-xs text-red-500 mt-1">{errors[key]}</p>}
     </div>
   );
 
   return (
     <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
+      <div className="w-full max-w-lg bg-[var(--bg-card)] text-[var(--text-main)] rounded-3xl border border-[var(--border-color)] shadow-lg p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-900">Student Registration</h1>
-          <p className="text-sm text-slate-500 mt-1">Create your verified university portal account</p>
+          <h1 className="text-2xl font-bold">Student Registration</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">Create your verified university portal account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -84,11 +84,11 @@ export function RegisterPage() {
           </div>
           {field('email', 'Campus Email', 'email', 'student@campus.edu')}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Department</label>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">Department</label>
             <select
               value={form.department}
               onChange={(e) => setForm({ ...form, department: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-color)] text-sm bg-[var(--bg-secondary)] text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/30 focus:border-[var(--accent-primary)]"
             >
               <option value="">Select Department</option>
               {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}

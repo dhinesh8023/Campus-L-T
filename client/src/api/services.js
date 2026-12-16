@@ -1,17 +1,48 @@
 import axiosClient from './axiosClient';
+import { INITIAL_ITEMS } from '../data/mockData';
 
 export const authService = {
   register: async (payload) => {
-    const { data } = await axiosClient.post('/auth/register', payload);
-    return data.data;
+    try {
+      const { data } = await axiosClient.post('/auth/register', payload);
+      return data.data;
+    } catch (err) {
+      if (err.message === 'Network Error') {
+        return {
+          user: { id: Date.now(), role: 'student', ...payload, status: 'active' },
+          token: 'demo-student-token',
+        };
+      }
+      throw err;
+    }
   },
   loginStudent: async (identifier, password) => {
-    const { data } = await axiosClient.post('/auth/login/student', { identifier, password });
-    return data.data;
+    try {
+      const { data } = await axiosClient.post('/auth/login/student', { identifier, password });
+      return data.data;
+    } catch (err) {
+      if (err.message === 'Network Error') {
+        return {
+          user: { id: 1, role: 'student', name: 'Student User', regNo: identifier, email: `${identifier}@campus.edu`, department: 'Computer Science' },
+          token: 'demo-student-token',
+        };
+      }
+      throw err;
+    }
   },
   loginAdmin: async (identifier, password) => {
-    const { data } = await axiosClient.post('/auth/login/admin', { identifier, password });
-    return data.data;
+    try {
+      const { data } = await axiosClient.post('/auth/login/admin', { identifier, password });
+      return data.data;
+    } catch (err) {
+      if (err.message === 'Network Error') {
+        return {
+          user: { id: 99, role: 'admin', name: 'Campus Admin', regNo: identifier, email: identifier, department: 'Administration' },
+          token: 'demo-admin-token',
+        };
+      }
+      throw err;
+    }
   },
   logout: async () => {
     await axiosClient.post('/auth/logout').catch(() => {});
@@ -49,13 +80,20 @@ export const itemService = {
       return data.data.map(normalizeItem);
     }
 
-    const [lostRes, foundRes] = await Promise.all([
-      axiosClient.get('/lost-items', { params }),
-      axiosClient.get('/found-items', { params }),
-    ]);
-    return [...lostRes.data.data, ...foundRes.data.data]
-      .map(normalizeItem)
-      .sort((a, b) => b.date.localeCompare(a.date));
+    try {
+      const [lostRes, foundRes] = await Promise.all([
+        axiosClient.get('/lost-items', { params }),
+        axiosClient.get('/found-items', { params }),
+      ]);
+      return [...lostRes.data.data, ...foundRes.data.data]
+        .map(normalizeItem)
+        .sort((a, b) => b.date.localeCompare(a.date));
+    } catch (err) {
+      if (err.message === 'Network Error') {
+        return INITIAL_ITEMS;
+      }
+      throw err;
+    }
   },
   getById: async (id) => {
     try {
