@@ -16,6 +16,7 @@ export function ReportItem({ type = 'lost' }) {
     title: '',
     category: INITIAL_CATEGORIES[0].name,
     location: INITIAL_LOCATIONS[0].name,
+    customLocation: '',
     description: '',
     verificationHint: '',
     image: null,
@@ -26,6 +27,9 @@ export function ReportItem({ type = 'lost' }) {
   const validate = () => {
     const e = {};
     if (!form.title.trim()) e.title = 'Item name is required';
+    if (form.location === '__custom__' && !form.customLocation.trim()) {
+      e.customLocation = 'Please enter the custom location';
+    }
     if (form.description.trim().length < 10) e.description = 'Please provide at least 10 characters';
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -43,8 +47,11 @@ export function ReportItem({ type = 'lost' }) {
     e.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
+    const finalLocation =
+      form.location === '__custom__' ? form.customLocation.trim() : form.location;
     await itemService.create({
       ...form,
+      location: finalLocation,
       type,
       postedBy: user.name,
       postedByReg: user.regNo,
@@ -112,12 +119,27 @@ export function ReportItem({ type = 'lost' }) {
             <select
               value={form.location}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-blue-600"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-900 focus:outline-none focus:border-blue-600"
             >
               {INITIAL_LOCATIONS.map((l) => (
                 <option key={l.id} value={l.name}>{l.name}</option>
               ))}
+              <option value="__custom__">Other (Type custom location)</option>
             </select>
+            {form.location === '__custom__' && (
+              <div className="mt-2">
+                <input
+                  type="text"
+                  value={form.customLocation}
+                  onChange={(e) => setForm({ ...form, customLocation: e.target.value })}
+                  placeholder="Enter exact campus location..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-blue-600"
+                />
+                {errors.customLocation && (
+                  <p className="text-xs text-red-600 mt-1">{errors.customLocation}</p>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

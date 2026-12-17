@@ -8,6 +8,9 @@ import {
   INITIAL_LOCATIONS,
 } from '../data/mockData';
 
+const isOfflineError = (err) =>
+  err?.message === 'Network Error' || err?.message?.includes('timeout');
+
 let notificationsFallback = [...INITIAL_NOTIFICATIONS];
 
 export const authService = {
@@ -16,7 +19,7 @@ export const authService = {
       const { data } = await axiosClient.post('/auth/register', payload);
       return data.data;
     } catch (err) {
-      if (err.message === 'Network Error') {
+      if (isOfflineError(err)) {
         return {
           user: { id: Date.now(), role: 'student', ...payload, status: 'active' },
           token: 'demo-student-token',
@@ -30,7 +33,7 @@ export const authService = {
       const { data } = await axiosClient.post('/auth/login/student', { identifier, password });
       return data.data;
     } catch (err) {
-      if (err.message === 'Network Error') {
+      if (isOfflineError(err)) {
         return {
           user: { id: 1, role: 'student', name: 'Student User', regNo: identifier, email: `${identifier}@campus.edu`, department: 'Computer Science' },
           token: 'demo-student-token',
@@ -44,7 +47,7 @@ export const authService = {
       const { data } = await axiosClient.post('/auth/login/admin', { identifier, password });
       return data.data;
     } catch (err) {
-      if (err.message === 'Network Error') {
+      if (isOfflineError(err)) {
         return {
           user: { id: 99, role: 'admin', name: 'Campus Admin', regNo: identifier, email: identifier, department: 'Administration' },
           token: 'demo-admin-token',
@@ -98,7 +101,7 @@ export const itemService = {
         .map(normalizeItem)
         .sort((a, b) => b.date.localeCompare(a.date));
     } catch (err) {
-      if (err.message === 'Network Error') {
+      if (isOfflineError(err)) {
         return INITIAL_ITEMS.filter((item) => {
           if (filters.type && filters.type !== 'all' && item.type !== filters.type) return false;
           if (filters.category && filters.category !== 'All' && item.category !== filters.category) return false;
@@ -121,7 +124,7 @@ export const itemService = {
       const { data } = await axiosClient.get(`/lost-items/${id}`);
       return normalizeItem(data.data);
     } catch (err) {
-      if (err.message === 'Network Error') {
+      if (isOfflineError(err)) {
         const found = INITIAL_ITEMS.find((i) => String(i.id) === String(id));
         if (!found) throw new Error('Item not found');
         return found;
@@ -130,7 +133,7 @@ export const itemService = {
         const { data } = await axiosClient.get(`/found-items/${id}`);
         return normalizeItem(data.data);
       } catch (err2) {
-        if (err2.message === 'Network Error') {
+        if (isOfflineError(err2)) {
           const found = INITIAL_ITEMS.find((i) => String(i.id) === String(id));
           if (!found) throw new Error('Item not found');
           return found;
@@ -151,7 +154,7 @@ export const itemService = {
       });
       return normalizeItem(data.data);
     } catch (err) {
-      if (err.message === 'Network Error') {
+      if (isOfflineError(err)) {
         const created = {
           ...payload,
           id: Date.now(),
@@ -186,7 +189,7 @@ export const claimService = {
         date: (c.created_at || '').slice(0, 10),
       }));
     } catch (err) {
-      if (err.message === 'Network Error') return [...INITIAL_CLAIMS];
+      if (isOfflineError(err)) return [...INITIAL_CLAIMS];
       throw err;
     }
   },
@@ -195,7 +198,7 @@ export const claimService = {
       const { data } = await axiosClient.post('/claims', { itemId: Number(itemId), proofDescription });
       return data.data;
     } catch (err) {
-      if (err.message === 'Network Error') {
+      if (isOfflineError(err)) {
         const created = {
           id: Date.now(),
           itemId: Number(itemId),
@@ -214,8 +217,23 @@ export const claimService = {
     }
   },
   updateStatus: async (id, status) => {
-    const { data } = await axiosClient.patch(`/claims/${id}/review`, { status });
-    return data.data;
+    try {
+      const { data } = await axiosClient.patch(`/claims/${id}/review`, { status });
+      return data.data;
+    } catch (err) {
+      if (isOfflineError(err)) {
+        const idx = INITIAL_CLAIMS.findIndex((c) => c.id === id);
+        if (idx !== -1) {
+          INITIAL_CLAIMS[idx] = { ...INITIAL_CLAIMS[idx], status };
+          if (status === 'approved') {
+            const itemIdx = INITIAL_ITEMS.findIndex((i) => i.id === INITIAL_CLAIMS[idx].itemId);
+            if (itemIdx !== -1) INITIAL_ITEMS[itemIdx] = { ...INITIAL_ITEMS[itemIdx], status: 'claimed' };
+          }
+          return INITIAL_CLAIMS[idx];
+        }
+      }
+      throw err;
+    }
   },
 };
 
@@ -233,7 +251,7 @@ export const adminService = {
         postsCount: u.posts_count || 0,
       }));
     } catch (err) {
-      if (err.message === 'Network Error') return [...INITIAL_USERS];
+      if (isOfflineError(err)) return [...INITIAL_USERS];
       throw err;
     }
   },
@@ -246,7 +264,7 @@ export const adminService = {
       const { data } = await axiosClient.get('/categories');
       return data.data;
     } catch (err) {
-      if (err.message === 'Network Error') return [...INITIAL_CATEGORIES];
+      if (isOfflineError(err)) return [...INITIAL_CATEGORIES];
       throw err;
     }
   },
@@ -262,7 +280,7 @@ export const adminService = {
       const { data } = await axiosClient.get('/locations');
       return data.data;
     } catch (err) {
-      if (err.message === 'Network Error') return [...INITIAL_LOCATIONS];
+      if (isOfflineError(err)) return [...INITIAL_LOCATIONS];
       throw err;
     }
   },
@@ -292,7 +310,7 @@ export const notificationService = {
         time: (n.created_at || '').slice(0, 10),
       }));
     } catch (err) {
-      if (err.message === 'Network Error') {
+      if (isOfflineError(err)) {
         return [...notificationsFallback];
       }
       throw err;
@@ -302,7 +320,7 @@ export const notificationService = {
     try {
       await axiosClient.patch('/notifications/read-all');
     } catch (err) {
-      if (err.message === 'Network Error') {
+      if (isOfflineError(err)) {
         notificationsFallback = notificationsFallback.map((n) => ({ ...n, read: true }));
         return;
       }
