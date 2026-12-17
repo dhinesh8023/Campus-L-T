@@ -5,7 +5,7 @@ const axiosClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: import.meta.env.VITE_API_URL ? 8000 : 800,
 });
 
 axiosClient.interceptors.request.use((config) => {

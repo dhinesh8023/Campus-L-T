@@ -6,9 +6,9 @@ export function ItemCard({ item, basePath = '/student/items' }) {
   return (
     <Link
       to={`${basePath}/${item.id}`}
-      className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-md hover:border-blue-200 transition-all flex flex-col"
+      className="group bg-[var(--bg-card)] rounded-2xl border border-[var(--border-color)] overflow-hidden hover:border-[var(--accent-primary)]/60 transition-all flex flex-col"
     >
-      <div className="h-40 bg-slate-100 relative flex items-center justify-center overflow-hidden">
+      <div className="h-40 bg-[var(--bg-secondary)] relative flex items-center justify-center overflow-hidden border-b border-[var(--border-color)]">
         {item.image ? (
           <img
             src={item.image}
@@ -16,7 +16,7 @@ export function ItemCard({ item, basePath = '/student/items' }) {
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <div className="flex flex-col items-center text-slate-400">
+          <div className="flex flex-col items-center text-[var(--text-secondary)]">
             <Package className="w-10 h-10 stroke-[1.5]" />
             <span className="text-xs font-medium mt-1">{item.category}</span>
           </div>
@@ -27,23 +27,23 @@ export function ItemCard({ item, basePath = '/student/items' }) {
       </div>
 
       <div className="p-4 flex-1 flex flex-col">
-        <h3 className="font-semibold text-slate-900 group-hover:text-blue-700 transition-colors line-clamp-1">
+        <h3 className="font-semibold text-[var(--text-main)] group-hover:text-[var(--accent-primary)] transition-colors line-clamp-1">
           {item.title}
         </h3>
-        <p className="text-xs text-slate-500 mt-1 line-clamp-2 flex-1">{item.description}</p>
+        <p className="text-xs text-[var(--text-secondary)] mt-1 line-clamp-2 flex-1">{item.description}</p>
 
-        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-col gap-1.5 text-xs text-slate-500">
+        <div className="mt-4 pt-3 border-t border-[var(--border-color)] flex flex-col gap-1.5 text-xs text-[var(--text-secondary)]">
           <div className="flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span className="truncate">{item.location}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <User className="w-3.5 h-3.5 shrink-0" />
               {item.postedBy}
             </span>
             <span className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
               {item.date}
             </span>
           </div>
